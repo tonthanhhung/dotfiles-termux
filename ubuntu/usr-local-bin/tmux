@@ -1,0 +1,21 @@
+#!/bin/bash
+# tmux wrapper for proot Ubuntu
+# When already inside tmux ($TMUX is set): use the current socket directly
+# When outside tmux: find the native Termux tmux socket
+
+NATIVE_TMUX="/data/data/com.termux/files/usr/bin/tmux"
+TMUX_RUN_DIR="/data/data/com.termux/files/usr/var/run"
+
+if [ -n "$TMUX" ]; then
+    # Already in tmux - extract socket from $TMUX env var (format: socket,pid,session)
+    SOCKET=$(echo "$TMUX" | cut -d',' -f1)
+    exec "$NATIVE_TMUX" -S "$SOCKET" "$@"
+else
+    # Find existing native Termux tmux socket dynamically
+    SOCKET=$(ls "$TMUX_RUN_DIR"/tmux-*/default 2>/dev/null | head -1)
+    if [ -z "$SOCKET" ]; then
+        echo "No tmux server found. Type 'tmux' to start one via proot escape." >&2
+        exit 1
+    fi
+    exec "$NATIVE_TMUX" -S "$SOCKET" "$@"
+fi
